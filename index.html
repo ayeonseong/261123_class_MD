@@ -64,37 +64,30 @@
       <div class="inner">
         <h2 class="section-title">메뉴</h2>
 
-        <!-- 메뉴 하나 = 큰 사진 + 그 아래 (이름 · 가격) + 설명 -->
-        <ul class="menu-list">
-          <li class="menu-item reveal">
-            <img class="menu-photo" src="images/menu-cream-latte.jpg" width="800" height="691" alt="Cream Latte">
-            <div class="menu-head">
-              <h3 class="menu-name">Cream Latte</h3>
-              <p class="menu-price">6,500</p>
-            </div>
-            <p class="body-text">부드러운 크림과 에스프레소가 어우러진 시그니처 라떼</p>
-          </li>
+        <!-- 메뉴는 수파베이스 menus 표에서 불러와 script.js가 여기에 채워요.
+             메뉴 하나 = 사진 + 그 아래 (이름 · 가격). 누르면 설명 팝업이 열려요. -->
+        <p class="menu-status body-text" aria-live="polite">메뉴를 불러오는 중이에요.</p>
+        <ul class="menu-list"></ul>
 
-          <li class="menu-item reveal">
-            <img class="menu-photo" src="images/menu-classic-tiramisu.jpg" width="800" height="602" alt="Classic Tiramisu">
-            <div class="menu-head">
-              <h3 class="menu-name">Classic Tiramisu</h3>
-              <p class="menu-price">7,000</p>
-            </div>
-            <p class="body-text">진한 마스카포네 크림과 커피 향을 담은 수제 티라미수</p>
-          </li>
-
-          <li class="menu-item reveal">
-            <img class="menu-photo" src="images/menu-mellow-ade.jpg" width="800" height="1062" alt="Mellow Ade">
-            <div class="menu-head">
-              <h3 class="menu-name">Mellow Ade</h3>
-              <p class="menu-price">6,000</p>
-            </div>
-            <p class="body-text">레몬과 허브를 사용한 상큼한 시그니처 에이드</p>
-          </li>
-        </ul>
+        <!-- 페이지 번호 (메뉴가 12개를 넘으면 나타나요) -->
+        <nav class="pagination" aria-label="메뉴 페이지" hidden></nav>
       </div>
     </section>
+
+    <!-- 메뉴 설명 팝업 (메뉴를 누르면 열려요) -->
+    <dialog class="menu-modal" aria-labelledby="modal-name">
+      <div class="modal-inner">
+        <img class="modal-photo" src="" alt="">
+        <div class="modal-text">
+          <div class="menu-head">
+            <h3 class="menu-name" id="modal-name"></h3>
+            <p class="menu-price"></p>
+          </div>
+          <p class="modal-desc body-text"></p>
+          <button class="modal-close" type="button">닫기</button>
+        </div>
+      </div>
+    </dialog>
 
     <!-- 4. 소개 -->
     <section class="section" id="about">
