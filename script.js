@@ -101,8 +101,7 @@ watchReveal(document.querySelectorAll(".reveal"));
 // 수파베이스 menus 표에서 메뉴를 가져와 화면에 채워요.
 // 메뉴 추가·수정·삭제는 sql 폴더의 SQL로 하면 새로고침할 때 바로 반영돼요.
 
-const SUPABASE_URL = "https://otyrhscnxrqtymbutyin.supabase.co";
-const SUPABASE_KEY = "sb_publishable_BvRjZV2l1wl_mXnnBOtCug_IFqZUQ4d";   // publishable 키 (secret 키는 절대 X)
+// 수파베이스 주소(SUPABASE_URL)와 키(SUPABASE_KEY)는 auth.js에 있어요.
 
 const PER_PAGE = 12;   // 한 페이지에 보여 줄 메뉴 수 (한 줄 4개 × 3줄)
 

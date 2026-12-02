@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인 · MELLOW BEAN</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-page">
+
+  <header class="header">
+    <div class="inner header-inner">
+      <a class="logo" href="index.html">MELLOW BEAN</a>
+      <div class="header-right">
+        <nav class="nav">
+          <a href="index.html#menu">메뉴</a>
+          <a href="index.html#about">소개</a>
+          <a href="index.html#location">오시는 길</a>
+        </nav>
+        <div class="auth-nav">
+          <a class="auth-link" href="로그인.html" aria-current="page">로그인</a>
+          <a class="auth-button" href="회원가입.html">회원가입</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-main">
+    <div class="inner">
+      <!-- 결과 메시지는 auth.js가 .auth-message에 채워요 -->
+      <form class="auth-form" id="login-form" novalidate>
+        <h1 class="section-title">로그인</h1>
+
+        <label class="auth-field">
+          <span>이메일</span>
+          <input type="email" name="email" autocomplete="email" required>
+        </label>
+
+        <label class="auth-field">
+          <span>비밀번호</span>
+          <input type="password" name="password" autocomplete="current-password" required>
+        </label>
+
+        <button class="auth-submit" type="submit">로그인</button>
+
+        <p class="auth-message" role="status" aria-live="polite"></p>
+
+        <p class="auth-switch">아직 회원이 아니신가요? <a href="회원가입.html">회원가입</a></p>
+      </form>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="inner">
+      <p>MELLOW BEAN · 대구광역시 중구 멜로우로 12 · hello@mellowbean.com</p>
+    </div>
+  </footer>
+
+  <script src="auth.js"></script>
+</body>
+</html>

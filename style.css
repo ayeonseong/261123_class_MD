@@ -119,6 +119,62 @@ a:focus-visible {
   color: var(--color-accent);
 }
 
+/* Header 오른쪽: 메뉴 + 로그인 · 회원가입 */
+.header-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 36px;
+}
+
+.auth-nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-left: 36px;
+  border-left: 1px solid var(--color-line);
+  font-size: 15px;
+}
+
+.auth-link {
+  text-decoration: none;
+}
+
+.auth-link:hover,
+.auth-link[aria-current="page"] {
+  color: var(--color-accent);
+}
+
+/* 회원가입 · 로그아웃: 구리색 테두리 버튼 (그림자 · 둥근 모서리 없음) */
+.auth-button {
+  padding: 6px 14px;
+  border: 1px solid var(--color-accent);
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.auth-button:hover,
+.auth-button[aria-current="page"] {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.auth-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* 로그인한 사람의 이메일 */
+.auth-user {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---------- 2. 첫 화면 ---------- */
 
 /* 사진이 섹션을 꽉 채우고, 글은 그 위에 떠 있어요.
@@ -586,6 +642,117 @@ body:has(.menu-modal[open]) {
   font-size: 14px;
 }
 
+/* ---------- 7. 로그인 · 회원가입 페이지 ---------- */
+
+/* Footer가 화면 맨 아래에 붙도록 */
+.auth-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.auth-main {
+  flex: 1;
+  padding-top: 88px;
+  padding-bottom: 88px;
+}
+
+.auth-form {
+  display: grid;
+  gap: 22px;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.auth-form .section-title {
+  margin-bottom: 8px;
+}
+
+.auth-field {
+  display: grid;
+  gap: 8px;
+}
+
+.auth-field small {
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+/* 입력칸: 아래 선만 있는 단정한 모양 */
+.auth-field input {
+  width: 100%;
+  padding: 10px 2px;
+  border: 0;
+  border-bottom: 1px solid rgb(31 35 40 / 0.4);
+  background: none;
+  color: inherit;
+  font: inherit;
+  -webkit-text-stroke: 0.25px currentColor;
+}
+
+.auth-field input::placeholder {
+  color: inherit;
+  opacity: 0.4;
+}
+
+.auth-field input:focus {
+  outline: none;
+  padding-bottom: 9px;    /* 선이 1px 두꺼워진 만큼 줄여서 글자가 흔들리지 않게 */
+  border-bottom: 2px solid var(--color-accent);
+}
+
+.auth-submit {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--color-text);
+  background: var(--color-text);
+  color: var(--color-bg);
+  font: inherit;
+  -webkit-text-stroke: 0.35px currentColor;
+  cursor: pointer;
+}
+
+.auth-submit:hover {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.auth-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.auth-submit:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* 결과 메시지: 실패는 구리색, 성공은 글자색 */
+.auth-message {
+  margin: 0;
+  -webkit-text-stroke: 0.25px currentColor;
+}
+
+.auth-message:empty {
+  display: none;
+}
+
+.auth-message[data-type="error"] {
+  color: var(--color-accent);
+}
+
+.auth-switch {
+  margin: 8px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-line);
+  font-size: 15px;
+}
+
+.auth-switch a {
+  color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+
 /* ---------- 휴대폰 화면 (가로 760px 이하) ---------- */
 
 @media (max-width: 760px) {
@@ -608,6 +775,19 @@ body:has(.menu-modal[open]) {
 
   .nav {
     gap: 20px;
+  }
+
+  .header-right {
+    gap: 12px 20px;
+  }
+
+  .auth-nav {
+    padding-left: 20px;
+  }
+
+  .auth-main {
+    padding-top: 56px;
+    padding-bottom: 56px;
   }
 
   /* 왼쪽·오른쪽을 위아래로 쌓기 */
