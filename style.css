@@ -40,6 +40,11 @@ body {
   overflow-wrap: break-word;  /* 아주 긴 이메일 주소 등은 필요하면 줄바꿈 */
 }
 
+/* hidden이 붙은 요소는 display 설정과 상관없이 숨기기 */
+[hidden] {
+  display: none !important;
+}
+
 img {
   display: block;
   max-width: 100%;
@@ -673,6 +678,85 @@ body:has(.menu-modal[open]) {
   gap: 8px;
 }
 
+/* 입력칸 아래 안내 문구: 기본은 옅게, 틀리면 구리색 */
+.field-hint {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.field-hint:empty {
+  display: none;
+}
+
+.field-hint[data-type="error"] {
+  color: var(--color-accent);
+  opacity: 1;
+}
+
+.field-hint[data-type="success"] {
+  opacity: 1;
+}
+
+/* 틀린 칸은 아래 선도 구리색 */
+.auth-field input[aria-invalid="true"] {
+  border-bottom-color: var(--color-accent);
+}
+
+/* 추천 닉네임: 추천 [느긋한 라떼] [포근한 원두] [고소한 쿠키] 다른 추천 */
+.nickname-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 14px;
+}
+
+.nickname-suggest-label {
+  opacity: 0.7;
+}
+
+.nickname-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nickname-option {
+  padding: 4px 10px;
+  border: 1px solid var(--color-line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.nickname-option:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.nickname-refresh {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.nickname-refresh:hover {
+  opacity: 0.75;
+}
+
+.nickname-option:focus-visible,
+.nickname-refresh:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
 .auth-field small {
   font-size: 14px;
   opacity: 0.7;
@@ -741,6 +825,77 @@ body:has(.menu-modal[open]) {
   color: var(--color-accent);
 }
 
+/* 소셜 로그인: ── 간편 로그인 ── 아래 동그란 버튼 2개 */
+.social-login {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+.social-title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+/* 글자 양옆의 가는 선 */
+.social-title::before,
+.social-title::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--color-line);
+}
+
+.social-buttons {
+  display: flex;
+  gap: 20px;
+}
+
+/* 동그란 버튼 (카카오 · 구글 로고 색은 각 회사 규정대로) */
+.social-button {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.social-button svg {
+  width: 24px;
+  height: 24px;
+}
+
+.social-kakao {
+  background: #FEE500;   /* 카카오 노란색 */
+}
+
+.social-google {
+  background: #FFFFFF;
+  border-color: var(--color-line);
+}
+
+.social-google svg {
+  width: 22px;
+  height: 22px;
+}
+
+.social-button:hover {
+  opacity: 0.8;
+}
+
+.social-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
 .auth-switch {
   margin: 8px 0 0;
   padding-top: 20px;
@@ -751,6 +906,262 @@ body:has(.menu-modal[open]) {
 .auth-switch a {
   color: var(--color-accent);
   text-underline-offset: 4px;
+}
+
+/* ---------- 8. 메뉴 팝업 안 즐겨찾기 버튼 ---------- */
+
+.favorite-toggle {
+  align-self: flex-start;
+  padding: 8px 16px;
+  border: 1px solid var(--color-accent);
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.favorite-toggle[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.favorite-toggle:hover {
+  opacity: 0.8;
+}
+
+.favorite-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* ---------- 9. 마이페이지 ---------- */
+
+.mypage main {
+  flex: 1;
+}
+
+/* 글자처럼 보이는 버튼 (정보 수정 → · 취소 · 로그아웃 등) */
+.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  opacity: 0.75;
+}
+
+.text-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.text-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+/* 1. 사진 띠: 첫 화면처럼 사진 위에 어두운 막 + 밝은 글자 */
+.mypage-band {
+  position: relative;
+  overflow: hidden;
+  height: 200px;
+  color: var(--color-bg);
+}
+
+.mypage-band-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+
+.mypage-band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(31 35 40 / 0.58);
+}
+
+.mypage-band-inner {
+  position: relative;
+  z-index: 1;   /* 어두운 막보다 앞에 */
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-bottom: 32px;
+}
+
+.mypage-greeting {
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1.35;
+}
+
+/* 2. 요약 띠: 구리색을 아주 옅게(6%) 깐 영역 */
+.mypage-summary {
+  background: rgb(164 90 47 / 0.06);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.summary-text {
+  margin: 0 auto;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  font-size: 15px;
+}
+
+/* 3. 왼쪽 메뉴 : 오른쪽 내용 */
+.mypage-layout {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 56px;
+  padding-top: 56px;
+  padding-bottom: 56px;
+}
+
+.mypage-tabs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.mypage-tabs a {
+  padding-bottom: 2px;
+  border-bottom: 1px solid transparent;
+  text-decoration: none;
+}
+
+.mypage-tabs a[hidden] {
+  display: none;
+}
+
+.mypage-tabs a:hover {
+  color: var(--color-accent);
+}
+
+/* 지금 보는 탭: 구리색 + 밑줄 (페이지 번호와 같은 규칙) */
+.mypage-tabs a[aria-current="page"] {
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+}
+
+.mypage-panels {
+  min-width: 0;
+}
+
+.mypage-panel[hidden] {
+  display: none;
+}
+
+.info-view {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+  max-width: 520px;
+}
+
+.info-view .auth-message {
+  margin: 0;
+}
+
+/* 내 정보 수정 · 비밀번호 폼은 왼쪽 정렬 */
+.mypage .auth-form {
+  margin: 0;
+}
+
+/* 정보 수정 칸: 0.2초 동안 서서히 나타나기 */
+.info-edit {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.info-edit.is-open {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .info-edit {
+    transition: none;
+  }
+}
+
+.edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 12px;
+}
+
+.edit-actions .auth-submit {
+  margin-top: 0;
+  padding-left: 40px;
+  padding-right: 40px;
+}
+
+/* 즐겨찾는 메뉴: 한 줄 3개 */
+.favorite-status:empty {
+  display: none;
+}
+
+.favorite-status a {
+  color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+
+.favorite-list {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 8px;
+}
+
+.favorite-item {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.favorite-item .menu-photo {
+  margin-bottom: 0;
+}
+
+.favorite-remove {
+  justify-self: start;
+  font-size: 14px;
+  text-underline-offset: 4px;
+}
+
+/* 4. 맨 아래: 로그아웃 · 회원 탈퇴 (작고 옅게) */
+.mypage-bottom {
+  display: flex;
+  gap: 12px;
+  padding-top: 24px;
+  padding-bottom: 56px;
+  font-size: 14px;
+}
+
+.mypage-bottom .text-button {
+  color: var(--color-text);
+  opacity: 0.6;
+}
+
+.mypage-bottom .text-button:hover {
+  opacity: 1;
+}
+
+.mypage-bottom span {
+  opacity: 0.4;
 }
 
 /* ---------- 휴대폰 화면 (가로 760px 이하) ---------- */
@@ -788,6 +1199,34 @@ body:has(.menu-modal[open]) {
   .auth-main {
     padding-top: 56px;
     padding-bottom: 56px;
+  }
+
+  /* 마이페이지: 왼쪽 메뉴를 위쪽 가로 탭으로 */
+  .mypage-band {
+    height: 160px;
+  }
+
+  .mypage-greeting {
+    font-size: 24px;
+  }
+
+  .mypage-layout {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding-top: 28px;
+  }
+
+  .mypage-tabs {
+    flex-direction: row;
+    gap: 20px;
+    overflow-x: auto;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--color-line);
+    white-space: nowrap;
+  }
+
+  .favorite-list {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   /* 왼쪽·오른쪽을 위아래로 쌓기 */

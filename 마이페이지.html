@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>마이페이지 · MELLOW BEAN</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-page mypage">
+
+  <header class="header">
+    <div class="inner header-inner">
+      <a class="logo" href="index.html">MELLOW BEAN</a>
+      <div class="header-right">
+        <nav class="nav">
+          <a href="index.html#menu">메뉴</a>
+          <a href="index.html#about">소개</a>
+          <a href="index.html#location">오시는 길</a>
+        </nav>
+        <div class="auth-nav">
+          <a class="auth-link" href="로그인.html">로그인</a>
+          <a class="auth-button" href="회원가입.html">회원가입</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- 1. 사진 띠 + 인사 (로그인 안 했으면 mypage.js가 로그인.html로 보내요) -->
+    <section class="mypage-band">
+      <img class="mypage-band-photo" src="images/hero-hand-drip.jpg"
+           alt="구리 주전자로 핸드드립 커피를 내리는 모습">
+      <div class="inner mypage-band-inner">
+        <p class="eyebrow">마이페이지</p>
+        <h1 class="mypage-greeting"><span class="greet-name">회원</span>님, 안녕하세요.</h1>
+      </div>
+    </section>
+
+    <!-- 2. 요약 띠 (구리색을 옅게 깐 영역) -->
+    <div class="mypage-summary">
+      <p class="inner summary-text" aria-live="polite">내 정보를 불러오는 중이에요.</p>
+    </div>
+
+    <div class="inner mypage-layout">
+
+      <!-- 3. 왼쪽 메뉴 (휴대폰에서는 위쪽 가로 탭) -->
+      <nav class="mypage-tabs" aria-label="마이페이지 메뉴">
+        <a href="#info" data-tab="info">내 정보</a>
+        <a href="#favorites" data-tab="favorites">즐겨찾는 메뉴</a>
+        <a href="#password" data-tab="password" hidden>비밀번호 변경</a>
+      </nav>
+
+      <div class="mypage-panels">
+
+        <!-- 3-1. 내 정보 -->
+        <section class="mypage-panel" id="panel-info" aria-labelledby="title-info">
+          <h2 class="section-title" id="title-info">내 정보</h2>
+
+          <div class="info-view">
+            <table class="info-table">
+              <tr><th>닉네임</th><td class="view-nickname"></td></tr>
+              <tr><th>이메일</th><td class="view-email"></td></tr>
+              <tr><th>휴대폰</th><td class="view-phone"></td></tr>
+              <tr><th>생일</th><td class="view-birthday"></td></tr>
+            </table>
+            <button class="text-button edit-open" type="button">정보 수정 →</button>
+            <p class="auth-message" role="status" aria-live="polite"></p>
+          </div>
+
+          <!-- 정보 수정 칸: '정보 수정'을 누르면 표 자리에 서서히 나타나요 -->
+          <form class="auth-form info-edit" novalidate hidden>
+            <div class="auth-field">
+              <label for="edit-nickname">닉네임 <small>(2~12자)</small></label>
+              <input id="edit-nickname" type="text" name="nickname" autocomplete="nickname"
+                     minlength="2" maxlength="12" required>
+              <div class="nickname-suggest">
+                <span class="nickname-suggest-label">추천</span>
+                <div class="nickname-options"></div>
+                <button class="nickname-refresh" type="button">다른 추천</button>
+              </div>
+            </div>
+
+            <label class="auth-field">
+              <span>휴대폰 번호 <small>(선택)</small></span>
+              <input type="tel" name="phone" autocomplete="tel" inputmode="numeric" placeholder="010-1234-5678">
+            </label>
+
+            <label class="auth-field">
+              <span>생일 <small>(선택)</small></span>
+              <input type="date" name="birthday" autocomplete="bday">
+            </label>
+
+            <div class="edit-actions">
+              <button class="auth-submit" type="submit">저장</button>
+              <button class="text-button edit-cancel" type="button">취소</button>
+            </div>
+
+            <p class="auth-message" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <!-- 3-2. 즐겨찾는 메뉴 -->
+        <section class="mypage-panel" id="panel-favorites" aria-labelledby="title-favorites" hidden>
+          <h2 class="section-title" id="title-favorites">즐겨찾는 메뉴</h2>
+          <p class="favorite-status body-text" aria-live="polite">불러오는 중이에요.</p>
+          <ul class="menu-list favorite-list"></ul>
+        </section>
+
+        <!-- 3-3. 비밀번호 변경 (이메일로 가입한 사람만) -->
+        <section class="mypage-panel" id="panel-password" aria-labelledby="title-password" hidden>
+          <h2 class="section-title" id="title-password">비밀번호 변경</h2>
+
+          <form class="auth-form password-form" novalidate>
+            <div class="auth-field">
+              <label for="new-password">새 비밀번호 <small>(6자 이상)</small></label>
+              <input id="new-password" type="password" name="password" autocomplete="new-password"
+                     minlength="6" required aria-describedby="new-password-hint">
+              <p class="field-hint" id="new-password-hint" aria-live="polite">6자 이상 입력해 주세요.</p>
+            </div>
+
+            <div class="auth-field">
+              <label for="new-password-confirm">새 비밀번호 확인</label>
+              <input id="new-password-confirm" type="password" name="passwordConfirm" autocomplete="new-password"
+                     minlength="6" required aria-describedby="new-confirm-hint">
+              <p class="field-hint" id="new-confirm-hint" aria-live="polite"></p>
+            </div>
+
+            <button class="auth-submit" type="submit">비밀번호 변경</button>
+            <p class="auth-message" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- 4. 맨 아래: 로그아웃 · 회원 탈퇴 -->
+    <div class="inner mypage-bottom">
+      <button class="text-button logout-button" type="button">로그아웃</button>
+      <span aria-hidden="true">·</span>
+      <button class="text-button withdraw-button" type="button">회원 탈퇴</button>
+    </div>
+
+  </main>
+
+  <footer class="footer">
+    <div class="inner">
+      <p>MELLOW BEAN · 대구광역시 중구 멜로우로 12 · hello@mellowbean.com</p>
+    </div>
+  </footer>
+
+  <script src="auth.js"></script>
+  <script src="mypage.js"></script>
+</body>
+</html>

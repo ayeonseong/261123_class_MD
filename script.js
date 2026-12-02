@@ -253,14 +253,82 @@ const modalDesc = modal.querySelector(".modal-desc");
 const modalClose = modal.querySelector(".modal-close");
 
 function openMenuModal(menu) {
+  modalMenu = menu;
   modalPhoto.src = menu.image_url;
   modalPhoto.alt = menu.name;
   modalName.textContent = menu.name;
   modalPrice.textContent = formatPrice(menu.price);
   modalDesc.textContent = menu.description || "";
+  updateFavoriteButton();
 
   modal.showModal();   // 열리면 '닫기' 버튼에 자동으로 커서가 가요 (키보드 사용자용)
 }
+
+
+// ---------- 2-3) 즐겨찾기 (팝업 안 '♡ 즐겨찾기' 버튼) ----------
+// 로그인한 사람만 담을 수 있어요. 담은 메뉴는 마이페이지에서 모아 봐요.
+// (getSession, dbRequest는 auth.js에 있어요)
+
+const favoriteButton = modal.querySelector(".favorite-toggle");
+let modalMenu = null;            // 지금 팝업에 열린 메뉴
+let favoriteIds = new Set();     // 내가 담은 메뉴 id들
+let isLoggedIn = false;
+
+async function loadFavoriteIds() {
+  const session = await getSession();
+  isLoggedIn = Boolean(session);
+  if (!session) return;
+
+  try {
+    const rows = await dbRequest(session, "favorites?select=menu_id");
+    favoriteIds = new Set(rows.map(function (row) { return row.menu_id; }));
+  } catch (error) {
+    console.error("즐겨찾기를 불러오지 못했어요:", error);
+  }
+}
+
+function updateFavoriteButton() {
+  if (!modalMenu) return;
+
+  if (!isLoggedIn) {
+    favoriteButton.textContent = "♡ 로그인하고 즐겨찾기";
+    favoriteButton.setAttribute("aria-pressed", "false");
+    return;
+  }
+
+  const saved = favoriteIds.has(modalMenu.id);
+  favoriteButton.textContent = saved ? "♥ 즐겨찾기에 담음" : "♡ 즐겨찾기";
+  favoriteButton.setAttribute("aria-pressed", saved ? "true" : "false");
+}
+
+favoriteButton.addEventListener("click", async function () {
+  const session = await getSession();
+  if (!session) {
+    location.href = "로그인.html";
+    return;
+  }
+
+  const menuId = modalMenu.id;
+  favoriteButton.disabled = true;
+
+  try {
+    if (favoriteIds.has(menuId)) {
+      await dbRequest(session, "favorites?menu_id=eq." + menuId, { method: "DELETE" });
+      favoriteIds.delete(menuId);
+    } else {
+      await dbRequest(session, "favorites", { method: "POST", body: { menu_id: menuId } });
+      favoriteIds.add(menuId);
+    }
+    updateFavoriteButton();
+  } catch (error) {
+    console.error("즐겨찾기 오류:", error);
+    favoriteButton.textContent = "잠시 후 다시 시도해 주세요";
+  }
+
+  favoriteButton.disabled = false;
+});
+
+loadFavoriteIds();
 
 modalClose.addEventListener("click", function () {
   modal.close();

@@ -58,6 +58,15 @@ function toKoreanError(status, data) {
   if (code === "email_address_not_authorized") {
     return "이 이메일 주소로는 가입 메일을 보낼 수 없습니다. 다른 이메일로 시도해 주세요.";
   }
+  if (code === "same_password" || text.includes("different from the old")) {
+    return "지금 쓰는 비밀번호와 다른 비밀번호를 입력해 주세요.";
+  }
+  if (code === "reauthentication_needed") {
+    return "보안을 위해 로그아웃 후 다시 로그인한 뒤 바꿔 주세요.";
+  }
+  if (status === 401) {
+    return "로그인이 만료되었습니다. 다시 로그인해 주세요.";
+  }
   if (code === "signup_disabled") {
     return "지금은 회원가입을 받지 않고 있습니다.";
   }
@@ -72,14 +81,20 @@ const NETWORK_ERROR = "서버에 연결하지 못했습니다. 인터넷 연결�
 
 // ---------- 2) 로그인 상태 저장 · 불러오기 ----------
 
+// Header에 보여 줄 이름 (수파베이스 user_metadata에 저장돼 있어요)
+// 이메일 가입: 회원가입 때 적은 nickname / 카카오 · 구글: 그 계정의 이름
+function getNickname(user) {
+  const meta = (user && user.user_metadata) || {};
+  return meta.nickname || meta.name || meta.full_name || "";
+}
+
 function saveSession(data) {
   const session = {
     access_token: data.access_token,
     refresh_token: data.refresh_token,
     expires_at: data.expires_at || Math.floor(Date.now() / 1000) + data.expires_in,
     email: data.user ? data.user.email : "",
-    // 회원가입 때 적은 닉네임 (수파베이스 user_metadata에 저장돼 있어요)
-    nickname: data.user && data.user.user_metadata ? data.user.user_metadata.nickname || "" : ""
+    nickname: getNickname(data.user)
   };
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -133,35 +148,99 @@ async function getSession() {
 
 const authNav = document.querySelector(".auth-nav");
 
+// 로그아웃하고 메인 페이지로
+async function logout() {
+  const session = readSession();
+  try {
+    if (session) await authRequest("logout", {}, session.access_token);
+  } catch (error) {
+    // 서버에 못 알려도 이 브라우저에서는 로그아웃해요
+  }
+  clearSession();
+  location.href = "index.html";
+}
+
 async function renderAuthNav() {
   if (!authNav) return;
 
   const session = await getSession();
   if (!session) return;
 
-  const user = document.createElement("span");
-  user.className = "auth-user";
+  // 닉네임을 누르면 마이페이지로
+  const user = document.createElement("a");
+  user.className = "auth-user auth-link";
+  user.href = "마이페이지.html";
   user.textContent = session.nickname ? session.nickname + "님" : session.email;
+  if (document.body.classList.contains("mypage")) user.setAttribute("aria-current", "page");
 
-  const logout = document.createElement("button");
-  logout.type = "button";
-  logout.className = "auth-button";
-  logout.textContent = "로그아웃";
-  logout.addEventListener("click", async function () {
-    logout.disabled = true;
-    try {
-      await authRequest("logout", {}, session.access_token);
-    } catch (error) {
-      // 서버에 못 알려도 이 브라우저에서는 로그아웃해요
-    }
-    clearSession();
-    location.reload();
+  const logoutButton = document.createElement("button");
+  logoutButton.type = "button";
+  logoutButton.className = "auth-button";
+  logoutButton.textContent = "로그아웃";
+  logoutButton.addEventListener("click", function () {
+    logoutButton.disabled = true;
+    logout();
   });
 
-  authNav.replaceChildren(user, logout);
+  authNav.replaceChildren(user, logoutButton);
 }
 
 renderAuthNav();
+
+
+// ---------- 공통: 로그인한 사람으로 수파베이스 요청 보내기 ----------
+
+// 내 정보 불러오기 (이메일 · 닉네임 · 가입일 · 로그인 방법 등)
+async function fetchMyUser(session) {
+  const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
+    headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + session.access_token }
+  });
+  if (!response.ok) throw new Error("응답 코드 " + response.status);
+  return response.json();
+}
+
+// 내 정보 바꾸기 (body 예: { data: { nickname: "..." } } 또는 { password: "..." })
+async function updateMyUser(session, body) {
+  const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
+    method: "PUT",
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: "Bearer " + session.access_token,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(body)
+  });
+  const data = await response.json().catch(function () { return {}; });
+  return { ok: response.ok, status: response.status, data: data };
+}
+
+// 표(favorites 등) 읽기 · 쓰기. path 예: "favorites?select=menu_id"
+async function dbRequest(session, path, options) {
+  options = options || {};
+  const response = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+    method: options.method || "GET",
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: "Bearer " + session.access_token,
+      "Content-Type": "application/json",
+      Prefer: "return=minimal"
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+  if (!response.ok) throw new Error("응답 코드 " + response.status);
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+
+// 브라우저에 저장된 닉네임만 바꾸기 (정보 수정 후 Header에 바로 반영)
+function updateSavedNickname(nickname) {
+  const session = readSession();
+  if (!session) return;
+  session.nickname = nickname;
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch (error) {}
+}
 
 
 // ---------- 공통: 폼 아래 결과 메시지 ----------
@@ -173,6 +252,93 @@ function showMessage(box, text, type) {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^01[0-9]-?[0-9]{3,4}-?[0-9]{4}$/;   // 010-1234-5678 또는 01012345678
+
+
+// ---------- 공통: 비밀번호 안내 (회원가입 · 마이페이지) ----------
+
+// 칸 아래 안내 문구 바꾸기. type: "" (기본) · "error" · "success"
+function setHint(hint, input, text, type) {
+  hint.textContent = text;
+  hint.dataset.type = type;
+  input.setAttribute("aria-invalid", type === "error" ? "true" : "false");
+}
+
+// 비밀번호 · 비밀번호 확인 칸에 입력할 때마다 안내 문구를 바꿔요
+function setupPasswordCheck(passwordInput, confirmInput, passwordHint, confirmHint) {
+  function checkPassword() {
+    const length = passwordInput.value.length;
+    if (length === 0) {
+      setHint(passwordHint, passwordInput, "6자 이상 입력해 주세요.", "");
+    } else if (length < 6) {
+      setHint(passwordHint, passwordInput, "6자 이상 입력해야 합니다. (지금 " + length + "자)", "error");
+    } else {
+      setHint(passwordHint, passwordInput, "사용할 수 있는 비밀번호입니다.", "success");
+    }
+  }
+
+  function checkConfirm() {
+    if (confirmInput.value === "") {
+      setHint(confirmHint, confirmInput, "", "");
+    } else if (confirmInput.value !== passwordInput.value) {
+      setHint(confirmHint, confirmInput, "비밀번호가 틀립니다. 위에 입력한 비밀번호와 똑같이 입력해 주세요.", "error");
+    } else {
+      setHint(confirmHint, confirmInput, "비밀번호가 일치합니다.", "success");
+    }
+  }
+
+  passwordInput.addEventListener("input", function () {
+    checkPassword();
+    checkConfirm();   // 위 비밀번호를 고치면 확인란도 다시 비교
+  });
+  confirmInput.addEventListener("input", checkConfirm);
+
+  return { checkPassword: checkPassword, checkConfirm: checkConfirm };
+}
+
+
+// ---------- 공통: 추천 닉네임 (회원가입 · 마이페이지) ----------
+// 꾸밈말 + 카페 단어를 무작위로 붙여 만들어요. (예: 느긋한 라떼)
+
+const NICK_WORDS_1 = ["느긋한", "포근한", "고소한", "달콤한", "향긋한", "따뜻한",
+                      "산뜻한", "부드러운", "조용한", "나른한", "몽글한", "싱그러운"];
+const NICK_WORDS_2 = ["원두", "라떼", "드립", "크림", "모카", "에이드",
+                      "티라미수", "쿠키", "머그잔", "바리스타", "화분", "창가"];
+
+function pick(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+// box: .nickname-suggest 영역, input: 닉네임 칸
+function setupNicknameSuggest(box, input) {
+  const options = box.querySelector(".nickname-options");
+  const refresh = box.querySelector(".nickname-refresh");
+
+  // 서로 다른 추천 닉네임 3개 보여 주기
+  function showSuggestions() {
+    const names = [];
+    while (names.length < 3) {
+      const name = pick(NICK_WORDS_1) + " " + pick(NICK_WORDS_2);
+      if (!names.includes(name)) names.push(name);
+    }
+
+    const buttons = names.map(function (name) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "nickname-option";
+      btn.textContent = name;
+      btn.addEventListener("click", function () {
+        input.value = name;
+        input.focus();
+      });
+      return btn;
+    });
+
+    options.replaceChildren(...buttons);
+  }
+
+  refresh.addEventListener("click", showSuggestions);
+  showSuggestions();
+}
 
 
 // ---------- 4) 로그인 페이지 ----------
@@ -225,6 +391,80 @@ if (loginForm) {
     submit.disabled = false;
     submit.textContent = "로그인";
   });
+
+
+  // ----- 4-1) 소셜 로그인 (카카오 · 구글) -----
+  // 버튼을 누르면 수파베이스 → 카카오/구글 로그인 화면으로 갔다가,
+  // 끝나면 이 페이지(로그인.html)로 돌아와요. 주소 # 뒤에 로그인 정보가 붙어 와요.
+
+  loginForm.querySelectorAll(".social-button").forEach(function (button) {
+    button.addEventListener("click", function () {
+      // 파일을 더블클릭해서 연 경우(file://)에는 돌아올 주소가 없어서 쓸 수 없어요
+      if (!location.protocol.startsWith("http")) {
+        showMessage(message, "소셜 로그인은 Live Server처럼 웹 주소(http://)로 열었을 때만 쓸 수 있습니다.", "error");
+        return;
+      }
+
+      const backTo = location.href.split("#")[0].split("?")[0];   // 돌아올 주소 = 지금 페이지
+      location.href = SUPABASE_URL + "/auth/v1/authorize"
+        + "?provider=" + button.dataset.provider
+        + "&redirect_to=" + encodeURIComponent(backTo);
+    });
+  });
+
+  // 소셜 로그인을 마치고 돌아왔을 때 처리
+  async function handleSocialReturn() {
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const query = new URLSearchParams(location.search);
+    const error = hash.get("error") || query.get("error");
+    const accessToken = hash.get("access_token");
+
+    if (!error && !accessToken) return;   // 그냥 들어온 경우
+
+    // 주소창에서 로그인 정보 지우기 (새로고침 · 공유 때 남지 않게)
+    history.replaceState(null, "", location.pathname);
+
+    if (error) {
+      const detail = (hash.get("error_description") || query.get("error_description") || "").toLowerCase();
+      if (error === "access_denied") {
+        showMessage(message, "소셜 로그인이 취소되었습니다.", "error");
+      } else if (detail.includes("email")) {
+        showMessage(message, "이메일 제공에 동의해야 로그인할 수 있습니다. 다시 시도해 주세요.", "error");
+      } else {
+        showMessage(message, "소셜 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.", "error");
+      }
+      return;
+    }
+
+    showMessage(message, "로그인하는 중입니다…", "success");
+
+    try {
+      // 받은 토큰으로 내 정보(이메일 · 이름) 불러오기
+      const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
+        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + accessToken }
+      });
+      if (!response.ok) throw new Error("응답 코드 " + response.status);
+      const user = await response.json();
+
+      saveSession({
+        access_token: accessToken,
+        refresh_token: hash.get("refresh_token"),
+        expires_at: Number(hash.get("expires_at")),
+        expires_in: Number(hash.get("expires_in")),
+        user: user
+      });
+
+      showMessage(message, "로그인되었습니다. 메인 페이지로 이동합니다.", "success");
+      setTimeout(function () {
+        location.href = "index.html";
+      }, 800);
+    } catch (err) {
+      console.error("소셜 로그인 오류:", err);
+      showMessage(message, "소셜 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.", "error");
+    }
+  }
+
+  handleSocialReturn();
 }
 
 
@@ -235,6 +475,26 @@ const signupForm = document.querySelector("#signup-form");
 if (signupForm) {
   const message = signupForm.querySelector(".auth-message");
   const submit = signupForm.querySelector("button[type=submit]");
+
+  // ----- 5-1) 비밀번호 · 비밀번호 확인: 입력할 때마다 바로 안내 -----
+
+  const passwordInput = signupForm.password;
+  const confirmInput = signupForm.passwordConfirm;
+  const passwordCheck = setupPasswordCheck(
+    passwordInput, confirmInput,
+    document.querySelector("#password-hint"), document.querySelector("#confirm-hint")
+  );
+  const checkPassword = passwordCheck.checkPassword;
+  const checkConfirm = passwordCheck.checkConfirm;
+
+
+  // ----- 5-2) 추천 닉네임 -----
+
+  const nicknameInput = signupForm.nickname;
+  setupNicknameSuggest(signupForm.querySelector(".nickname-suggest"), nicknameInput);
+
+
+  // ----- 5-3) 회원가입 보내기 -----
 
   signupForm.addEventListener("submit", async function (event) {
     event.preventDefault();
@@ -256,15 +516,20 @@ if (signupForm) {
       return;
     }
     if (password.length < 6) {
+      checkPassword();
       showMessage(message, "비밀번호는 6자 이상이어야 합니다.", "error");
+      passwordInput.focus();
       return;
     }
     if (password !== passwordConfirm) {
-      showMessage(message, "비밀번호가 서로 다릅니다. 다시 확인해 주세요.", "error");
+      checkConfirm();
+      showMessage(message, "비밀번호가 틀립니다. 비밀번호 확인란을 다시 입력해 주세요.", "error");
+      confirmInput.focus();
       return;
     }
     if (nickname.length < 2 || nickname.length > 12) {
-      showMessage(message, "닉네임은 2~12자로 입력해 주세요.", "error");
+      showMessage(message, "닉네임은 2~12자로 입력해 주세요. 추천 닉네임을 눌러도 됩니다.", "error");
+      nicknameInput.focus();
       return;
     }
     if (phone && !PHONE_PATTERN.test(phone)) {
@@ -316,6 +581,8 @@ if (signupForm) {
           showMessage(message, "이미 가입된 이메일입니다.", "error");
         } else {
           signupForm.reset();
+          checkPassword();
+          checkConfirm();
           showMessage(message, "가입 신청이 완료되었습니다. 메일함에서 인증 링크를 누른 뒤 로그인해 주세요.", "success");
         }
       }
