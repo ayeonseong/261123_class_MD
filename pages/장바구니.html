@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>장바구니 · MELLOW BEAN</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
+
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="auth-page cart-page">
+
+  <header class="header">
+    <div class="inner header-inner">
+      <a class="logo" href="../index.html">MELLOW BEAN</a>
+      <div class="header-right">
+        <nav class="nav">
+          <a href="../index.html#menu">메뉴</a>
+          <a href="../index.html#about">소개</a>
+          <a href="../index.html#location">오시는 길</a>
+        </nav>
+        <div class="auth-nav">
+          <a class="auth-link" href="로그인.html">로그인</a>
+          <a class="auth-button" href="회원가입.html">회원가입</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-main">
+    <div class="inner cart-inner">
+
+      <!-- 1. 장바구니 (로그인 안 했으면 cart.js가 로그인.html로 보내요) -->
+      <section class="cart-view">
+        <h1 class="section-title">장바구니</h1>
+
+        <p class="cart-status body-text" aria-live="polite">장바구니를 불러오는 중이에요.</p>
+
+        <!-- 담은 메뉴는 cart.js가 채워요: 사진 · 이름 · 개수(− 1 +) · 금액 · 빼기 -->
+        <ul class="cart-list"></ul>
+
+        <div class="cart-summary" hidden>
+          <p class="cart-total">
+            <span>총 결제 금액</span>
+            <strong class="cart-total-price">0원</strong>
+          </p>
+          <p class="cart-note">테스트 결제입니다. 실제로 돈이 나가지 않습니다.</p>
+          <button class="auth-submit pay-button" type="button">결제하기</button>
+          <p class="auth-message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- 2. 주문 완료 (결제하기가 끝나면 장바구니 대신 보여요) -->
+      <section class="order-complete" hidden tabindex="-1" aria-labelledby="complete-title">
+        <p class="eyebrow">주문 완료</p>
+        <h1 class="section-title" id="complete-title">주문이 완료되었습니다.</h1>
+        <table class="info-table">
+          <tr><th>주문 번호</th><td class="complete-id"></td></tr>
+          <tr><th>주문 메뉴</th><td class="complete-items"></td></tr>
+          <tr><th>결제 금액</th><td class="complete-price"></td></tr>
+          <tr><th>결제 방법</th><td>테스트 결제</td></tr>
+        </table>
+        <p class="complete-links">
+          <a class="cta" href="마이페이지.html#orders">주문 내역 보기 →</a>
+          <a class="cta" href="../index.html#menu">메뉴 더 보기 →</a>
+        </p>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="inner">
+      <p>MELLOW BEAN · 대구광역시 중구 멜로우로 12 · hello@mellowbean.com</p>
+    </div>
+  </footer>
+
+  <script src="../auth.js"></script>
+  <script src="../cart.js"></script>
+</body>
+</html>

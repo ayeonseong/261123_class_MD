@@ -27,8 +27,8 @@
 
         <!-- 로그인하면 auth.js가 '이메일 · 로그아웃'으로 바꿔요 -->
         <div class="auth-nav">
-          <a class="auth-link" href="로그인.html">로그인</a>
-          <a class="auth-button" href="회원가입.html">회원가입</a>
+          <a class="auth-link" href="pages/로그인.html">로그인</a>
+          <a class="auth-button" href="pages/회원가입.html">회원가입</a>
         </div>
       </div>
     </div>
@@ -84,6 +84,12 @@
 
     <!-- 메뉴 설명 팝업 (메뉴를 누르면 열려요) -->
     <dialog class="menu-modal" aria-labelledby="modal-name">
+      <!-- 오른쪽 위 X 닫기 버튼 -->
+      <button class="modal-close" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 5 L19 19 M19 5 L5 19" />
+        </svg>
+      </button>
       <div class="modal-inner">
         <img class="modal-photo" src="" alt="">
         <div class="modal-text">
@@ -92,9 +98,22 @@
             <p class="menu-price"></p>
           </div>
           <p class="modal-desc body-text"></p>
-          <!-- 즐겨찾기: 로그인한 사람은 담기/빼기, 아니면 로그인 페이지로 -->
-          <button class="favorite-toggle" type="button" aria-pressed="false">♡ 즐겨찾기</button>
-          <button class="modal-close" type="button">닫기</button>
+          <!-- 수량 고르기 (1~99개) -->
+          <div class="modal-qty">
+            <span>수량</span>
+            <div class="cart-qty">
+              <button class="qty-button qty-minus" type="button" aria-label="1개 빼기">−</button>
+              <span class="cart-count modal-count" aria-live="polite">1</span>
+              <button class="qty-button qty-plus" type="button" aria-label="1개 더하기">+</button>
+            </div>
+          </div>
+          <!-- 주문하기: 고른 수량만큼 장바구니에 담아요 (로그인 안 했으면 로그인 페이지로) -->
+          <div class="modal-actions">
+            <button class="order-button" type="button">주문하기</button>
+            <!-- 즐겨찾기: 로그인한 사람은 담기/빼기, 아니면 로그인 페이지로 -->
+            <button class="favorite-toggle" type="button" aria-pressed="false">♡ 즐겨찾기</button>
+          </div>
+          <p class="order-message" role="status" aria-live="polite"></p>
         </div>
       </div>
     </dialog>

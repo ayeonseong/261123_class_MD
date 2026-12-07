@@ -4,6 +4,7 @@
 // 2) 스크롤하면 메뉴가 아래에서 위로 올라오기
 //    2-1) 수파베이스에서 메뉴 불러오기 (한 페이지 12개, 넘치면 페이지 번호)
 //    2-2) 메뉴를 누르면 설명 팝업
+//    2-3) 팝업 안 즐겨찾기 · 2-4) 팝업 안 주문하기(장바구니 담기)
 // 3) "#"으로 시작하는 링크를 누르면 그 Section으로 부드럽게 이동
 // =========================================
 
@@ -260,6 +261,9 @@ function openMenuModal(menu) {
   modalPrice.textContent = formatPrice(menu.price);
   modalDesc.textContent = menu.description || "";
   updateFavoriteButton();
+  orderButton.textContent = isLoggedIn ? "주문하기" : "로그인하고 주문하기";
+  orderMessage.textContent = "";
+  setOrderQuantity(1);   // 열 때마다 수량은 1개부터
 
   modal.showModal();   // 열리면 '닫기' 버튼에 자동으로 커서가 가요 (키보드 사용자용)
 }
@@ -304,7 +308,7 @@ function updateFavoriteButton() {
 favoriteButton.addEventListener("click", async function () {
   const session = await getSession();
   if (!session) {
-    location.href = "로그인.html";
+    location.href = sitePath("pages/로그인.html");
     return;
   }
 
@@ -329,6 +333,64 @@ favoriteButton.addEventListener("click", async function () {
 });
 
 loadFavoriteIds();
+
+
+// ---------- 2-4) 주문하기 (팝업 안 수량 + '주문하기' 버튼) ----------
+// 수량(− 1 +)을 고르고 누르면 그만큼 장바구니에 담겨요 (이미 있으면 더해져요, 최대 99개).
+// 결제는 장바구니 페이지(pages/장바구니.html)에서 해요.
+// (add_to_cart 함수는 sql/08_create_cart_orders.sql 에서 만들어요)
+
+const orderButton = modal.querySelector(".order-button");
+const orderMessage = modal.querySelector(".order-message");
+const qtyMinus = modal.querySelector(".qty-minus");
+const qtyPlus = modal.querySelector(".qty-plus");
+const qtyCount = modal.querySelector(".modal-count");
+let orderQuantity = 1;   // 팝업에서 고른 수량
+
+function setOrderQuantity(n) {
+  orderQuantity = Math.min(Math.max(n, 1), 99);
+  qtyCount.textContent = orderQuantity;
+  qtyMinus.disabled = orderQuantity <= 1;
+  qtyPlus.disabled = orderQuantity >= 99;
+}
+
+qtyMinus.addEventListener("click", function () { setOrderQuantity(orderQuantity - 1); });
+qtyPlus.addEventListener("click", function () { setOrderQuantity(orderQuantity + 1); });
+
+orderButton.addEventListener("click", async function () {
+  const session = await getSession();
+  if (!session) {
+    location.href = sitePath("pages/로그인.html");
+    return;
+  }
+
+  orderButton.disabled = true;
+
+  try {
+    const quantity = await dbRequest(session, "rpc/add_to_cart", {
+      method: "POST",
+      body: { p_menu_id: modalMenu.id, p_quantity: orderQuantity }
+    });
+    orderMessage.innerHTML = "";
+    orderMessage.append(
+      orderQuantity + "개를 장바구니에 담았습니다. (장바구니에 모두 " + quantity + "개) ",
+      makeCartLink()
+    );
+    updateCartCount();   // Header '장바구니 N' 숫자 바꾸기 (auth.js)
+  } catch (error) {
+    console.error("장바구니 담기 오류:", error);
+    orderMessage.textContent = "장바구니에 담지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  }
+
+  orderButton.disabled = false;
+});
+
+function makeCartLink() {
+  const link = document.createElement("a");
+  link.href = sitePath("pages/장바구니.html");
+  link.textContent = "장바구니 보기 →";
+  return link;
+}
 
 modalClose.addEventListener("click", function () {
   modal.close();

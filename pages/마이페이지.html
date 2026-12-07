@@ -9,18 +9,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
 
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../style.css">
 </head>
 <body class="auth-page mypage">
 
   <header class="header">
     <div class="inner header-inner">
-      <a class="logo" href="index.html">MELLOW BEAN</a>
+      <a class="logo" href="../index.html">MELLOW BEAN</a>
       <div class="header-right">
         <nav class="nav">
-          <a href="index.html#menu">메뉴</a>
-          <a href="index.html#about">소개</a>
-          <a href="index.html#location">오시는 길</a>
+          <a href="../index.html#menu">메뉴</a>
+          <a href="../index.html#about">소개</a>
+          <a href="../index.html#location">오시는 길</a>
         </nav>
         <div class="auth-nav">
           <a class="auth-link" href="로그인.html">로그인</a>
@@ -34,7 +34,7 @@
 
     <!-- 1. 사진 띠 + 인사 (로그인 안 했으면 mypage.js가 로그인.html로 보내요) -->
     <section class="mypage-band">
-      <img class="mypage-band-photo" src="images/hero-hand-drip.jpg"
+      <img class="mypage-band-photo" src="../images/hero-hand-drip.jpg"
            alt="구리 주전자로 핸드드립 커피를 내리는 모습">
       <div class="inner mypage-band-inner">
         <p class="eyebrow">마이페이지</p>
@@ -53,6 +53,7 @@
       <nav class="mypage-tabs" aria-label="마이페이지 메뉴">
         <a href="#info" data-tab="info">내 정보</a>
         <a href="#favorites" data-tab="favorites">즐겨찾는 메뉴</a>
+        <a href="#orders" data-tab="orders">주문 내역</a>
         <a href="#password" data-tab="password" hidden>비밀번호 변경</a>
       </nav>
 
@@ -112,7 +113,16 @@
           <ul class="menu-list favorite-list"></ul>
         </section>
 
-        <!-- 3-3. 비밀번호 변경 (이메일로 가입한 사람만) -->
+        <!-- 3-3. 주문 내역 (장바구니에서 결제한 주문, 최근 순) -->
+        <section class="mypage-panel" id="panel-orders" aria-labelledby="title-orders" hidden>
+          <h2 class="section-title" id="title-orders">주문 내역</h2>
+          <p class="order-status body-text" aria-live="polite">불러오는 중이에요.</p>
+          <!-- 주문 하나 = 주문 번호 · 날짜 · 상태 / 메뉴 / 결제 금액 (mypage.js가 채워요) -->
+          <ul class="order-list"></ul>
+          <a class="text-button order-cart-link" href="장바구니.html">장바구니 보기 →</a>
+        </section>
+
+        <!-- 3-4. 비밀번호 변경 (이메일로 가입한 사람만) -->
         <section class="mypage-panel" id="panel-password" aria-labelledby="title-password" hidden>
           <h2 class="section-title" id="title-password">비밀번호 변경</h2>
 
@@ -154,7 +164,7 @@
     </div>
   </footer>
 
-  <script src="auth.js"></script>
-  <script src="mypage.js"></script>
+  <script src="../auth.js"></script>
+  <script src="../mypage.js"></script>
 </body>
 </html>

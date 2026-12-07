@@ -2,9 +2,9 @@
 // MELLOW BEAN 마이페이지 스크립트 (마이페이지.html 전용)
 // auth.js 다음에 불러와요. (getSession, fetchMyUser 등은 auth.js에 있어요)
 // 1) 로그인 확인 → 내 정보 불러오기
-// 2) 탭: 내 정보 · 즐겨찾는 메뉴 · 비밀번호 변경
+// 2) 탭: 내 정보 · 즐겨찾는 메뉴 · 주문 내역 · 비밀번호 변경
 // 3) 내 정보 보기 · 수정 (수정 칸은 서서히 나타나요)
-// 4) 즐겨찾는 메뉴
+// 4) 즐겨찾는 메뉴 · 4-1) 주문 내역
 // 5) 비밀번호 변경 (이메일 가입자만)
 // 6) 로그아웃 · 회원 탈퇴
 // =========================================
@@ -47,7 +47,7 @@ let favoriteCount = null;   // 즐겨찾기 개수 (불러오기 전에는 null)
 async function startMypage() {
   session = await getSession();
   if (!session) {
-    location.href = "로그인.html";   // 로그인 안 했으면 로그인 페이지로
+    location.href = sitePath("pages/로그인.html");   // 로그인 안 했으면 로그인 페이지로
     return;
   }
 
@@ -68,6 +68,7 @@ async function startMypage() {
   showTab(location.hash.slice(1));
 
   loadFavorites();
+  loadOrders();
 }
 
 function getProvider() {
@@ -104,7 +105,7 @@ function renderSummary() {
 
 
 // ---------- 2) 탭 ----------
-// 주소 # 뒤가 탭 이름이에요. (#info, #favorites, #password)
+// 주소 # 뒤가 탭 이름이에요. (#info, #favorites, #orders, #password)
 
 const tabs = document.querySelectorAll(".mypage-tabs a");
 
@@ -239,7 +240,7 @@ async function loadFavorites() {
     renderSummary();
 
     if (menus.length === 0) {
-      favoriteStatus.innerHTML = '아직 담은 메뉴가 없어요. <a href="index.html#menu">메뉴</a>에서 ♡ 즐겨찾기를 눌러 담아 보세요.';
+      favoriteStatus.innerHTML = '아직 담은 메뉴가 없어요. <a href="' + sitePath("index.html#menu") + '">메뉴</a>에서 ♡ 즐겨찾기를 눌러 담아 보세요.';
       favoriteList.replaceChildren();
       return;
     }
@@ -259,7 +260,7 @@ function makeFavoriteItem(menu) {
 
   const img = document.createElement("img");
   img.className = "menu-photo";
-  img.src = menu.image_url;
+  img.src = sitePath(menu.image_url);
   img.alt = menu.name;
   img.loading = "lazy";
   if (menu.image_width) img.width = menu.image_width;
@@ -296,6 +297,56 @@ function makeFavoriteItem(menu) {
   });
 
   li.append(img, head, remove);
+  return li;
+}
+
+
+// ---------- 4-1) 주문 내역 ----------
+// 장바구니 페이지에서 [결제하기]를 누르면 생긴 주문을 최근 순으로 보여 줘요.
+// (orders · order_items 표는 sql/08_create_cart_orders.sql 에서 만들어요)
+
+const orderStatus = document.querySelector(".order-status");
+const orderList = document.querySelector(".order-list");
+
+async function loadOrders() {
+  try {
+    const orders = await dbRequest(session,
+      "orders?select=id,total_price,status,created_at,order_items(menu_name,quantity)&order=id.desc");
+
+    if (orders.length === 0) {
+      orderStatus.innerHTML = '아직 주문한 내역이 없어요. <a href="' + sitePath("index.html#menu") + '">메뉴</a>에서 주문하기를 눌러 장바구니에 담아 보세요.';
+      orderList.replaceChildren();
+      return;
+    }
+
+    orderStatus.textContent = "";
+    orderList.replaceChildren(...orders.map(makeOrderItem));
+  } catch (error) {
+    console.error("주문 내역을 불러오지 못했어요:", error);
+    orderStatus.textContent = "주문 내역을 불러오지 못했어요. 잠시 후 새로고침해 주세요.";
+  }
+}
+
+// 주문 하나: "주문 번호 12 · 2026.12.07 · 결제완료" / "Cream Latte 2개, Mellow Ade 1개" / "13,000원"
+function makeOrderItem(order) {
+  const li = document.createElement("li");
+  li.className = "order-item";
+
+  const head = document.createElement("p");
+  head.className = "order-head";
+  head.textContent = "주문 번호 " + order.id + " · " + formatDate(order.created_at) + " · " + order.status;
+
+  const menus = document.createElement("p");
+  menus.className = "order-menus";
+  menus.textContent = order.order_items
+    .map(function (item) { return item.menu_name + " " + item.quantity + "개"; })
+    .join(", ");
+
+  const price = document.createElement("p");
+  price.className = "menu-price order-price";
+  price.textContent = Number(order.total_price).toLocaleString("ko-KR") + "원";
+
+  li.append(head, menus, price);
   return li;
 }
 
@@ -359,7 +410,7 @@ passwordForm.addEventListener("submit", async function (event) {
 document.querySelector(".logout-button").addEventListener("click", logout);
 
 document.querySelector(".withdraw-button").addEventListener("click", async function () {
-  const sure = confirm("정말 탈퇴할까요?\n즐겨찾는 메뉴도 모두 지워지고, 되돌릴 수 없습니다.");
+  const sure = confirm("정말 탈퇴할까요?\n즐겨찾는 메뉴 · 장바구니 · 주문 기록도 모두 지워지고, 되돌릴 수 없습니다.");
   if (!sure) return;
 
   try {
@@ -368,7 +419,7 @@ document.querySelector(".withdraw-button").addEventListener("click", async funct
     await dbRequest(session, "rpc/delete_my_account", { method: "POST", body: {} });
     clearSession();
     alert("탈퇴되었습니다. 그동안 MELLOW BEAN을 이용해 주셔서 감사합니다.");
-    location.href = "index.html";
+    location.href = sitePath("index.html");
   } catch (error) {
     console.error("회원 탈퇴 오류:", error);
     alert("탈퇴하지 못했습니다. 잠시 후 다시 시도해 주세요.");

@@ -16,6 +16,14 @@ const SUPABASE_KEY = "sb_publishable_BvRjZV2l1wl_mXnnBOtCug_IFqZUQ4d";   // publ
 
 const SESSION_KEY = "mellow-bean-session";   // 브라우저에 로그인 정보를 저장하는 이름
 
+// 사이트 맨 위 폴더 주소 = auth.js가 있는 폴더.
+// index.html은 맨 위, 나머지 페이지는 pages/ 안에 있어서
+// 스크립트에서 다른 페이지 · 사진으로 갈 때는 sitePath("pages/로그인.html")처럼 맨 위 기준으로 적어요.
+const SITE_ROOT = new URL(".", document.currentScript.src).href;
+function sitePath(path) {
+  return new URL(path, SITE_ROOT).href;
+}
+
 
 // 수파베이스 Auth에 요청 보내기
 async function authRequest(path, body, accessToken) {
@@ -157,7 +165,7 @@ async function logout() {
     // 서버에 못 알려도 이 브라우저에서는 로그아웃해요
   }
   clearSession();
-  location.href = "index.html";
+  location.href = sitePath("index.html");
 }
 
 async function renderAuthNav() {
@@ -169,7 +177,7 @@ async function renderAuthNav() {
   // 닉네임을 누르면 마이페이지로
   const user = document.createElement("a");
   user.className = "auth-user auth-link";
-  user.href = "마이페이지.html";
+  user.href = sitePath("pages/마이페이지.html");
   user.textContent = session.nickname ? session.nickname + "님" : session.email;
   if (document.body.classList.contains("mypage")) user.setAttribute("aria-current", "page");
 
@@ -182,7 +190,42 @@ async function renderAuthNav() {
     logout();
   });
 
-  authNav.replaceChildren(user, logoutButton);
+  // 장바구니 (담은 개수는 불러온 뒤에 붙여요)
+  const cart = document.createElement("a");
+  cart.className = "auth-link cart-link";
+  cart.href = sitePath("pages/장바구니.html");
+  cart.textContent = "장바구니";
+  if (document.body.classList.contains("cart-page")) cart.setAttribute("aria-current", "page");
+
+  authNav.replaceChildren(cart, user, logoutButton);
+  updateCartCount();
+}
+
+// Header '장바구니' 옆에 담은 개수 표시 (담거나 뺄 때마다 다시 불러요)
+async function updateCartCount() {
+  const cart = document.querySelector(".cart-link");
+  if (!cart) return;
+
+  try {
+    const session = await getSession();
+    if (!session) return;
+    const rows = await dbRequest(session, "cart_items?select=quantity");
+    const count = rows.reduce(function (sum, row) { return sum + row.quantity; }, 0);
+
+    // "장바구니" 글자 옆에 작은 구리색 동그라미로 개수 (0개면 동그라미 없음)
+    cart.textContent = "장바구니";
+    cart.removeAttribute("aria-label");
+    if (count > 0) {
+      const badge = document.createElement("span");
+      badge.className = "cart-badge";
+      badge.textContent = count > 99 ? "99+" : count;
+      badge.setAttribute("aria-hidden", "true");
+      cart.append(badge);
+      cart.setAttribute("aria-label", "장바구니 " + count + "개");   // 화면 읽기 프로그램용
+    }
+  } catch (error) {
+    console.error("장바구니 개수를 불러오지 못했어요:", error);
+  }
 }
 
 renderAuthNav();
@@ -195,8 +238,28 @@ async function fetchMyUser(session) {
   const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
     headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + session.access_token }
   });
+  if (response.status === 401 || response.status === 403) sessionExpired();
   if (!response.ok) throw new Error("응답 코드 " + response.status);
   return response.json();
+}
+
+// 브라우저에 저장된 로그인 정보가 수파베이스에서 더 이상 통하지 않을 때
+// (계정이 지워졌거나, 로그인 정보가 오래되어 망가진 경우)
+// → 로그아웃 상태로 바꾸고 다시 로그인하게 해요.
+//   예전에는 Header는 '로그인됨'인데 장바구니 · 마이페이지는 "불러오지 못했어요"만 보였어요.
+let sessionExpiredOnce = false;
+function sessionExpired() {
+  if (sessionExpiredOnce) return;
+  sessionExpiredOnce = true;
+  clearSession();
+
+  const needsLogin = document.body.classList.contains("mypage")
+    || document.body.classList.contains("cart-page");
+  if (needsLogin) {
+    location.href = sitePath("pages/로그인.html") + "?expired=1";
+  } else {
+    location.reload();   // 메인 페이지는 로그아웃된 Header로 다시 그리기
+  }
 }
 
 // 내 정보 바꾸기 (body 예: { data: { nickname: "..." } } 또는 { password: "..." })
@@ -217,18 +280,33 @@ async function updateMyUser(session, body) {
 // 표(favorites 등) 읽기 · 쓰기. path 예: "favorites?select=menu_id"
 async function dbRequest(session, path, options) {
   options = options || {};
+  const headers = {
+    apikey: SUPABASE_KEY,
+    Authorization: "Bearer " + session.access_token,
+    "Content-Type": "application/json"
+  };
+  // 표에 쓸 때는 결과를 돌려받지 않아요. 함수(rpc/…)는 결과(예: 주문 번호)를 받아야 해서 빼요.
+  if (!path.startsWith("rpc/")) headers.Prefer = "return=minimal";
+
   const response = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
     method: options.method || "GET",
-    headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: "Bearer " + session.access_token,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal"
-    },
+    headers: headers,
     body: options.body ? JSON.stringify(options.body) : undefined
   });
-  if (!response.ok) throw new Error("응답 코드 " + response.status);
   const text = await response.text();
+  if (!response.ok) {
+    // 수파베이스가 보낸 에러 문구도 함께 남겨요 (예: 장바구니가 비어 있습니다.)
+    let detail = "";
+    let code = "";
+    try { const json = JSON.parse(text); detail = json.message || ""; code = json.code || ""; } catch (error) {}
+
+    // 401인데 '권한 없음(42501)'이 아니면 → 저장된 로그인 정보가 더 이상 맞지 않는 거예요
+    if (response.status === 401 && code !== "42501") sessionExpired();
+
+    const err = new Error("응답 코드 " + response.status + (detail ? " · " + detail : ""));
+    err.detail = detail;
+    throw err;
+  }
   return text ? JSON.parse(text) : null;
 }
 
@@ -349,6 +427,11 @@ if (loginForm) {
   const message = loginForm.querySelector(".auth-message");
   const submit = loginForm.querySelector("button[type=submit]");
 
+  // 로그인 정보가 만료되어 넘어온 경우 안내
+  if (new URLSearchParams(location.search).get("expired") === "1") {
+    showMessage(message, "로그인이 만료되었습니다. 다시 로그인해 주세요.", "error");
+  }
+
   loginForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
@@ -377,7 +460,7 @@ if (loginForm) {
         saveSession(result.data);
         showMessage(message, "로그인되었습니다. 메인 페이지로 이동합니다.", "success");
         setTimeout(function () {
-          location.href = "index.html";
+          location.href = sitePath("index.html");
         }, 800);
         return;
       }
@@ -456,7 +539,7 @@ if (loginForm) {
 
       showMessage(message, "로그인되었습니다. 메인 페이지로 이동합니다.", "success");
       setTimeout(function () {
-        location.href = "index.html";
+        location.href = sitePath("index.html");
       }, 800);
     } catch (err) {
       console.error("소셜 로그인 오류:", err);
@@ -548,7 +631,7 @@ if (signupForm) {
     // (수파베이스 Redirect URLs에 등록된 주소일 때만 적용돼요)
     let path = "signup";
     if (location.protocol.startsWith("http")) {
-      path += "?redirect_to=" + encodeURIComponent(new URL("index.html", location.href).href);
+      path += "?redirect_to=" + encodeURIComponent(sitePath("index.html"));
     }
 
     try {
@@ -570,7 +653,7 @@ if (signupForm) {
         signupForm.reset();
         showMessage(message, "회원가입이 완료되었습니다. 로그인 페이지로 이동합니다.", "success");
         setTimeout(function () {
-          location.href = "로그인.html";
+          location.href = sitePath("pages/로그인.html");
         }, 1500);
         return;
       } else {
